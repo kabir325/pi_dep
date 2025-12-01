@@ -1,21 +1,29 @@
 import os
+from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
 
 class Config:
-    # Music Storage Paths
-    MUSIC_FOLDER = os.getenv('MUSIC_FOLDER', '/home/pi/music')
-    BIRDS_FOLDER = os.getenv('BIRDS_FOLDER', '/home/pi/music/birds_chirping')
-    GAYATRI_FOLDER = os.getenv('GAYATRI_FOLDER', '/home/pi/music/gayatri_mantra')
-    MAIN_FOLDER = os.getenv('MAIN_FOLDER', '/home/pi/music/main_songs')
-    GOAN_FOLDER = os.getenv('GOAN_FOLDER', '/home/pi/music/goan_songs')
-    ENGLISH_FOLDER = os.getenv('ENGLISH_FOLDER', '/home/pi/music/english_songs')
+    # Get user home directory (OS-independent)
+    HOME_DIR = Path.home()
     
-    # Database and Logging
-    DATABASE_PATH = os.getenv('DATABASE_PATH', '/home/pi/music/music_player.db')
-    LOG_FILE = os.getenv('LOG_FILE', '/home/pi/music/music_player.log')
+    # Project directories
+    PLAYER_DIR = os.getenv('PLAYER_DIR', str(HOME_DIR / 'player'))
+    MUSIC_BASE_DIR = os.getenv('MUSIC_BASE_DIR', str(HOME_DIR / 'Music'))
+    
+    # Music Storage Paths (relative to Music directory)
+    MUSIC_FOLDER = MUSIC_BASE_DIR
+    BIRDS_FOLDER = os.getenv('BIRDS_FOLDER', str(Path(MUSIC_BASE_DIR) / 'birds_chirping'))
+    GAYATRI_FOLDER = os.getenv('GAYATRI_FOLDER', str(Path(MUSIC_BASE_DIR) / 'gayatri_mantra'))
+    MAIN_FOLDER = os.getenv('MAIN_FOLDER', str(Path(MUSIC_BASE_DIR) / 'main_songs'))
+    GOAN_FOLDER = os.getenv('GOAN_FOLDER', str(Path(MUSIC_BASE_DIR) / 'goan_songs'))
+    ENGLISH_FOLDER = os.getenv('ENGLISH_FOLDER', str(Path(MUSIC_BASE_DIR) / 'english_songs'))
+    
+    # Database and Logging (stored in player directory)
+    DATABASE_PATH = os.getenv('DATABASE_PATH', str(Path(PLAYER_DIR) / 'data' / 'music_player.db'))
+    LOG_FILE = os.getenv('LOG_FILE', str(Path(PLAYER_DIR) / 'logs' / 'music_player.log'))
     LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
     
     # Flask Configuration

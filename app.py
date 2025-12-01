@@ -15,6 +15,11 @@ from config import Config
 from music_player import MusicPlayer
 from auth import AuthManager
 
+# Ensure log directory exists
+log_dir = os.path.dirname(Config.LOG_FILE)
+if log_dir:
+    os.makedirs(log_dir, exist_ok=True)
+
 # Configure logging
 logging.basicConfig(
     level=getattr(logging, Config.LOG_LEVEL),
@@ -49,6 +54,7 @@ def setup_routes():
     def health_check():
         """Health check endpoint"""
         return jsonify({
+            'success': True,
             'status': 'healthy',
             'pi_name': Config.PI_NAME,
             'pi_location': Config.PI_LOCATION,
@@ -63,15 +69,16 @@ def setup_routes():
             password = data.get('password')
             
             if not password:
-                return jsonify({'error': 'Password required'}), 400
+                return jsonify({'success': False, 'error': 'Password required'}), 400
             
             user = auth_manager.authenticate_user(password)
             if not user:
-                return jsonify({'error': 'Invalid password'}), 401
+                return jsonify({'success': False, 'error': 'Invalid password'}), 401
             
             access_token = auth_manager.create_access_token(data=user)
             
             return jsonify({
+                'success': True,
                 'access_token': access_token,
                 'token_type': 'bearer',
                 'user': user
@@ -79,7 +86,7 @@ def setup_routes():
             
         except Exception as e:
             logger.error(f"Login error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/status', methods=['GET'])
     def get_status():
@@ -89,13 +96,14 @@ def setup_routes():
             schedule_info = music_player.get_schedule_info()
             
             return jsonify({
+                'success': True,
                 'status': status,
                 'schedule': schedule_info,
                 'timestamp': datetime.now().isoformat()
             })
         except Exception as e:
             logger.error(f"Status error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/play', methods=['POST'])
     def play():
@@ -116,11 +124,11 @@ def setup_routes():
                 _broadcast_status()
                 return jsonify({'success': True, 'message': 'Music started'})
             else:
-                return jsonify({'error': 'Failed to play music'}), 400
+                return jsonify({'success': False, 'error': 'Failed to play music'}), 400
                 
         except Exception as e:
             logger.error(f"Play error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/stop', methods=['POST'])
     def stop():
@@ -131,7 +139,7 @@ def setup_routes():
             return jsonify({'success': True, 'message': 'Music stopped'})
         except Exception as e:
             logger.error(f"Stop error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/pause', methods=['POST'])
     def pause():
@@ -142,7 +150,7 @@ def setup_routes():
             return jsonify({'success': True, 'message': 'Music paused'})
         except Exception as e:
             logger.error(f"Pause error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/resume', methods=['POST'])
     def resume():
@@ -153,7 +161,7 @@ def setup_routes():
             return jsonify({'success': True, 'message': 'Music resumed'})
         except Exception as e:
             logger.error(f"Resume error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/next', methods=['POST'])
     def next_song():
@@ -167,7 +175,7 @@ def setup_routes():
             return jsonify({'success': True, 'message': 'Next song started'})
         except Exception as e:
             logger.error(f"Next song error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/volume', methods=['POST'])
     def set_volume():
@@ -177,10 +185,10 @@ def setup_routes():
             volume = data.get('volume')
             
             if volume is None:
-                return jsonify({'error': 'Volume required'}), 400
+                return jsonify({'success': False, 'error': 'Volume required'}), 400
             
             if not isinstance(volume, (int, float)) or not 0 <= volume <= 1:
-                return jsonify({'error': 'Volume must be between 0 and 1'}), 400
+                return jsonify({'success': False, 'error': 'Volume must be between 0 and 1'}), 400
             
             music_player.set_volume(volume)
             _broadcast_status()
@@ -188,7 +196,7 @@ def setup_routes():
             
         except Exception as e:
             logger.error(f"Volume error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/control/manual', methods=['POST'])
     def set_manual_mode():
@@ -198,7 +206,7 @@ def setup_routes():
             manual = data.get('manual')
             
             if manual is None:
-                return jsonify({'error': 'Manual mode required'}), 400
+                return jsonify({'success': False, 'error': 'Manual mode required'}), 400
             
             music_player.set_manual_mode(bool(manual))
             _broadcast_status()
@@ -206,7 +214,7 @@ def setup_routes():
             
         except Exception as e:
             logger.error(f"Manual mode error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/music/categories', methods=['GET'])
     def get_categories():
@@ -222,11 +230,11 @@ def setup_routes():
                     'songs': [os.path.basename(song) for song in songs[:10]]  # First 10 songs
                 }
             
-            return jsonify({'categories': categories})
+            return jsonify({'success': True, 'categories': categories})
             
         except Exception as e:
             logger.error(f"Categories error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/music/history', methods=['GET'])
     def get_history():
@@ -235,11 +243,11 @@ def setup_routes():
             limit = request.args.get('limit', 50, type=int)
             history = music_player.get_play_history(limit)
             
-            return jsonify({'history': history})
+            return jsonify({'success': True, 'history': history})
             
         except Exception as e:
             logger.error(f"History error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/music/scan', methods=['POST'])
     def scan_music():
@@ -251,7 +259,7 @@ def setup_routes():
             
         except Exception as e:
             logger.error(f"Scan error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
     
     @app.route('/api/system/info', methods=['GET'])
     def get_system_info():
@@ -272,6 +280,7 @@ def setup_routes():
             uptime = time.time() - psutil.boot_time()
             
             return jsonify({
+                'success': True,
                 'system': {
                     'cpu_percent': cpu_percent,
                     'memory_percent': memory.percent,
@@ -291,7 +300,7 @@ def setup_routes():
             
         except Exception as e:
             logger.error(f"System info error: {e}")
-            return jsonify({'error': 'Internal server error'}), 500
+            return jsonify({'success': False, 'error': 'Internal server error'}), 500
 
 def setup_websocket():
     """Setup WebSocket handlers"""

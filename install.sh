@@ -9,42 +9,62 @@ echo "========================================="
 
 # Check if running as root
 if [ "$EUID" -eq 0 ]; then 
-   echo "Please do not run as root. Run as pi user."
+   echo "Please do not run as root. Run as regular user."
    exit 1
 fi
 
-# Get current user
+# Get current user and home directory
 CURRENT_USER=$(whoami)
+HOME_DIR="$HOME"
 echo "Installing for user: $CURRENT_USER"
+echo "Home directory: $HOME_DIR"
 
-# Update system
+# Update system (works on Debian/Ubuntu/Raspberry Pi OS)
 echo "Updating system packages..."
-sudo apt update && sudo apt upgrade -y
+if command -v apt &> /dev/null; then
+    sudo apt update && sudo apt upgrade -y
+    
+    # Install system dependencies
+    echo "Installing system dependencies..."
+    sudo apt install -y \
+        python3 \
+        python3-pip \
+        python3-venv \
+        sqlite3 \
+        libasound2-dev \
+        libportaudio2 \
+        libsdl2-mixer-2.0-0 \
+        build-essential \
+        git \
+        curl \
+        wget
+else
+    echo "Warning: apt not found. Please install dependencies manually."
+fi
 
-# Install system dependencies
-echo "Installing system dependencies..."
-sudo apt install -y \
-    python3 \
-    python3-pip \
-    python3-venv \
-    sqlite3 \
-    libasound2-dev \
-    libportaudio2 \
-    libsdl2-mixer-2.0-0 \
-    build-essential \
-    git \
-    curl \
-    wget
+# Create project directory structure
+PLAYER_DIR="$HOME_DIR/player"
+MUSIC_DIR="$HOME_DIR/Music"
 
-# Create project directory
-PROJECT_DIR="/home/$CURRENT_USER/pi-music-player"
-echo "Creating project directory: $PROJECT_DIR"
-mkdir -p $PROJECT_DIR
-cd $PROJECT_DIR
+echo "Creating directory structure..."
+echo "  Player directory: $PLAYER_DIR"
+echo "  Music directory: $MUSIC_DIR"
 
-# Copy files from current location
-echo "Copying application files..."
-cp -r /home/$CURRENT_USER/Documents/pi_deployment/* .
+mkdir -p "$PLAYER_DIR"
+mkdir -p "$MUSIC_DIR"
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "Script location: $SCRIPT_DIR"
+
+# Copy application files to player directory
+echo "Copying application files to $PLAYER_DIR..."
+cp "$SCRIPT_DIR"/*.py "$PLAYER_DIR/" 2>/dev/null || true
+cp "$SCRIPT_DIR"/*.sh "$PLAYER_DIR/" 2>/dev/null || true
+cp "$SCRIPT_DIR"/*.txt "$PLAYER_DIR/" 2>/dev/null || true
+cp "$SCRIPT_DIR"/.env.example "$PLAYER_DIR/" 2>/dev/null || true
+
+cd "$PLAYER_DIR"
 
 # Create virtual environment
 echo "Creating Python virtual environment..."
@@ -57,47 +77,65 @@ pip install --upgrade pip
 pip install -r requirements.txt
 
 # Create music directories
-echo "Creating music directories..."
-mkdir -p music/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
+echo "Creating music directories in $MUSIC_DIR..."
+mkdir -p "$MUSIC_DIR"/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
+
+# Create data and logs directories
+echo "Creating data and logs directories..."
+mkdir -p "$PLAYER_DIR"/{data,logs}
 
 # Set permissions
 echo "Setting permissions..."
-chmod +x install.sh
-chmod +x setup_service.sh
+chmod +x "$PLAYER_DIR"/*.sh 2>/dev/null || true
 
 # Create .env file from template
-if [ ! -f .env ]; then
+if [ ! -f "$PLAYER_DIR/.env" ]; then
     echo "Creating .env file from template..."
-    cp .env.example .env
+    cp "$PLAYER_DIR/.env.example" "$PLAYER_DIR/.env"
     
     # Generate random secret key
     SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
-    sed -i "s/change-this-to-a-random-secret-key/$SECRET_KEY/" .env
     
-    echo "Generated SECRET_KEY in .env file"
+    # Add configuration to .env
+    cat >> "$PLAYER_DIR/.env" << EOF
+
+# Auto-generated configuration
+SECRET_KEY=$SECRET_KEY
+PI_NAME=$(hostname)
+PI_LOCATION=Default-Location
+
+# Directory paths (auto-configured)
+PLAYER_DIR=$PLAYER_DIR
+MUSIC_BASE_DIR=$MUSIC_DIR
+EOF
+    
+    echo "Generated configuration in .env file"
     echo "Please edit .env file to customize your settings"
 fi
-
-# Create log directory
-mkdir -p logs
 
 echo ""
 echo "========================================="
 echo "Installation completed successfully!"
 echo "========================================="
 echo ""
-echo "Next steps:"
-echo "1. Edit .env file to customize your settings"
-echo "2. Add music files to the music/ subdirectories"
-echo "3. Run: ./setup_service.sh to install as a service"
-echo "4. Start with: source venv/bin/activate && python app.py"
+echo "Directory structure:"
+echo "  Code:     $PLAYER_DIR"
+echo "  Music:    $MUSIC_DIR"
+echo "  Database: $PLAYER_DIR/data/"
+echo "  Logs:     $PLAYER_DIR/logs/"
 echo ""
-echo "Music directories created:"
-echo "- $PROJECT_DIR/music/birds_chirping/"
-echo "- $PROJECT_DIR/music/gayatri_mantra/"
-echo "- $PROJECT_DIR/music/main_songs/"
-echo "- $PROJECT_DIR/music/goan_songs/"
-echo "- $PROJECT_DIR/music/english_songs/"
+echo "Music directories created in $MUSIC_DIR:"
+echo "  - birds_chirping/"
+echo "  - gayatri_mantra/"
+echo "  - main_songs/"
+echo "  - goan_songs/"
+echo "  - english_songs/"
+echo ""
+echo "Next steps:"
+echo "1. Edit $PLAYER_DIR/.env to customize settings"
+echo "2. Add music files to $MUSIC_DIR subdirectories"
+echo "3. Run: cd $PLAYER_DIR && ./setup_service.sh (to install as service)"
+echo "4. Or start manually: cd $PLAYER_DIR && source venv/bin/activate && python app.py"
 echo ""
 echo "Default admin password: admin123"
 echo "Please change it in your .env file"

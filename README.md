@@ -28,17 +28,40 @@ Frontend (Vercel) ←→ EC2 Proxy ←→ Pi Music Player (Flask)
 
 ### Prerequisites
 
-- Raspberry Pi with Raspberry Pi OS
+- Raspberry Pi (or any Linux system) with OS installed
 - Python 3.9+ installed
 - Audio output configured
 - Tailscale installed and connected
 - Network access to EC2 proxy
 
+### Directory Structure
+
+The installation creates a standardized directory structure:
+```
+~/player/          # Application code and configuration
+  ├── app.py
+  ├── config.py
+  ├── music_player.py
+  ├── auth.py
+  ├── .env
+  ├── venv/        # Python virtual environment
+  ├── data/        # Database files
+  └── logs/        # Log files
+
+~/Music/           # Music files (separate from code)
+  ├── birds_chirping/
+  ├── gayatri_mantra/
+  ├── main_songs/
+  ├── goan_songs/
+  └── english_songs/
+```
+
 ### Quick Install
 
 1. **Copy files to Pi**:
    ```bash
-   scp -r pi_deployment/ pi@your-pi-tailscale-ip:~/
+   # Clone or copy the pi_deployment folder to your Pi
+   scp -r pi_deployment/ user@your-pi-tailscale-ip:~/
    ```
 
 2. **Run installation script**:
@@ -47,73 +70,102 @@ Frontend (Vercel) ←→ EC2 Proxy ←→ Pi Music Player (Flask)
    chmod +x install.sh
    ./install.sh
    ```
+   
+   This will:
+   - Install system dependencies
+   - Create `~/player/` directory with application code
+   - Create `~/Music/` directory with subdirectories for each category
+   - Set up Python virtual environment
+   - Generate configuration file
 
 3. **Configure environment**:
    ```bash
-   nano .env
+   nano ~/player/.env
    ```
+   
+   Update these important settings:
+   - `PI_NAME`: Unique identifier for this Pi
+   - `PI_LOCATION`: Physical location description
+   - `SECRET_KEY`: Already generated, but can be changed
 
 4. **Add music files**:
    ```bash
-   # Copy your music files to appropriate folders
-   cp /path/to/birds/* ~/pi-music-player/music/birds_chirping/
-   cp /path/to/gayatri/* ~/pi-music-player/music/gayatri_mantra/
-   cp /path/to/main/* ~/pi-music-player/music/main_songs/
-   cp /path/to/goan/* ~/pi-music-player/music/goan_songs/
-   cp /path/to/english/* ~/pi-music-player/music/english_songs/
+   # Copy your music files to appropriate folders in ~/Music/
+   cp /path/to/birds/* ~/Music/birds_chirping/
+   cp /path/to/gayatri/* ~/Music/gayatri_mantra/
+   cp /path/to/main/* ~/Music/main_songs/
+   cp /path/to/goan/* ~/Music/goan_songs/
+   cp /path/to/english/* ~/Music/english_songs/
    ```
 
-5. **Setup as service**:
+5. **Setup as service** (optional, for auto-start):
    ```bash
+   cd ~/player
    ./setup_service.sh
    ```
 
 ### Manual Installation
 
-1. **Create project directory**:
+1. **Create directory structure**:
    ```bash
-   mkdir -p ~/pi-music-player
-   cd ~/pi-music-player
+   mkdir -p ~/player ~/Music
+   cd ~/player
    ```
 
-2. **Setup virtual environment**:
+2. **Copy application files**:
    ```bash
+   # Copy all Python files and requirements.txt to ~/player/
+   cp /path/to/pi_deployment/*.py ~/player/
+   cp /path/to/pi_deployment/*.txt ~/player/
+   cp /path/to/pi_deployment/.env.example ~/player/
+   ```
+
+3. **Setup virtual environment**:
+   ```bash
+   cd ~/player
    python3 -m venv venv
    source venv/bin/activate
    ```
 
-3. **Install dependencies**:
+4. **Install dependencies**:
    ```bash
    pip install -r requirements.txt
    ```
 
-4. **Configure environment**:
+5. **Configure environment**:
    ```bash
    cp .env.example .env
-   # Edit .env with your settings
+   nano .env
+   # Edit with your settings (paths are auto-configured)
    ```
 
-5. **Create music directories**:
+6. **Create music directories**:
    ```bash
-   mkdir -p music/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
+   mkdir -p ~/Music/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
+   mkdir -p ~/player/{data,logs}
    ```
 
 ## Configuration
 
 ### Environment Variables (.env)
 
-```bash
-# Music Storage Configuration
-MUSIC_FOLDER=/home/pi/music
-BIRDS_FOLDER=/home/pi/music/birds_chirping
-GAYATRI_FOLDER=/home/pi/music/gayatri_mantra
-MAIN_FOLDER=/home/pi/music/main_songs
-GOAN_FOLDER=/home/pi/music/goan_songs
-ENGLISH_FOLDER=/home/pi/music/english_songs
+The system uses smart defaults based on your home directory. Most paths are auto-configured:
 
-# Database and Logging
-DATABASE_PATH=/home/pi/music/music_player.db
-LOG_FILE=/home/pi/music/music_player.log
+```bash
+# Directory Configuration (Optional - auto-detected)
+# PLAYER_DIR=~/player          # Application code location
+# MUSIC_BASE_DIR=~/Music       # Music files location
+
+# Music folders (Optional - uses Music subdirectories by default)
+# BIRDS_FOLDER=~/Music/birds_chirping
+# GAYATRI_FOLDER=~/Music/gayatri_mantra
+# MAIN_FOLDER=~/Music/main_songs
+# GOAN_FOLDER=~/Music/goan_songs
+# ENGLISH_FOLDER=~/Music/english_songs
+
+# Database and Logging (Optional - uses player directory by default)
+# DATABASE_PATH=~/player/data/music_player.db
+# LOG_FILE=~/player/logs/music_player.log
 LOG_LEVEL=INFO
 
 # Flask Web Server
@@ -124,7 +176,7 @@ WEB_HOST=0.0.0.0
 SECRET_KEY=your-random-secret-key-here
 ACCESS_TOKEN_EXPIRE_HOURS=168
 
-# Pi Identification
+# Pi Identification (IMPORTANT - customize these)
 PI_NAME=Pi-Music-Player
 PI_LOCATION=Resort-Area
 
@@ -141,10 +193,21 @@ WEBSOCKET_PING_TIMEOUT=60
 
 ### Important Settings
 
-- **SECRET_KEY**: Must match the JWT_SECRET in your EC2 proxy
-- **ACCESS_TOKEN_EXPIRE_HOURS**: Set to 168 for 7 days
-- **PI_NAME**: Unique identifier for this Pi (used by EC2 proxy)
+- **SECRET_KEY**: Must match the JWT_SECRET in your EC2 proxy (auto-generated during install)
+- **PI_NAME**: Unique identifier for this Pi (used by EC2 proxy) - MUST BE UNIQUE
 - **PI_LOCATION**: Physical location description
+- **PLAYER_DIR**: Defaults to `~/player` (where code lives)
+- **MUSIC_BASE_DIR**: Defaults to `~/Music` (where music files live)
+
+### OS-Independent Design
+
+The system automatically detects your home directory and works on:
+- Raspberry Pi OS
+- Ubuntu/Debian
+- Any Linux distribution
+- macOS (with minor adjustments)
+
+No hardcoded paths - everything is relative to your user's home directory!
 
 ## Daily Schedule
 
@@ -221,21 +284,26 @@ sudo systemctl enable pi-music-player
 ### Manual Testing
 
 ```bash
+# Navigate to player directory
+cd ~/player
+
 # Activate virtual environment
 source venv/bin/activate
 
 # Run manually
 python app.py
 
-# Test API endpoints
+# Test API endpoints (from another terminal)
 curl http://localhost:5000/api/health
 curl http://localhost:5000/api/status
 ```
 
 ## Music File Organization
 
+Music files are stored separately from the application code in `~/Music/`:
+
 ```
-music/
+~/Music/
 ├── birds_chirping/
 │   ├── bird1.mp3
 │   └── bird2.mp3
@@ -252,6 +320,8 @@ music/
     ├── english1.mp3
     └── english2.mp3
 ```
+
+Supported audio formats: `.mp3`, `.wav`, `.ogg`, `.flac`
 
 ## Troubleshooting
 
@@ -272,7 +342,12 @@ music/
    sudo journalctl -u pi-music-player -n 50
    
    # Check permissions
-   ls -la /home/pi/music/
+   ls -la ~/player/
+   ls -la ~/Music/
+   
+   # Verify directories exist
+   ls -la ~/player/data/
+   ls -la ~/player/logs/
    ```
 
 3. **Can't connect from frontend**:
@@ -283,7 +358,11 @@ music/
 4. **Music files not found**:
    ```bash
    # Check folder structure
-   ls -la music/
+   ls -la ~/Music/
+   
+   # Check each category
+   ls -la ~/Music/birds_chirping/
+   ls -la ~/Music/main_songs/
    
    # Rescan folders
    curl -X POST http://localhost:5000/api/music/scan
@@ -322,20 +401,33 @@ sudo journalctl -u pi-music-player -f
 Backup important data regularly:
 ```bash
 # Backup configuration and database
-tar -czf backup-$(date +%Y%m%d).tar.gz .env music_player.db
+cd ~/player
+tar -czf backup-$(date +%Y%m%d).tar.gz .env data/ logs/
+
+# Backup music files (if needed)
+cd ~
+tar -czf music-backup-$(date +%Y%m%d).tar.gz Music/
 
 # Backup to external location
-scp backup-*.tar.gz user@backup-server:/backups/
+scp ~/player/backup-*.tar.gz user@backup-server:/backups/
 ```
 
 ## Updates
 
 To update the system:
 ```bash
-cd ~/pi-music-player
+cd ~/player
+# If using git
 git pull origin main
+
+# Or manually copy updated files
+# scp updated-files user@pi:~/player/
+
+# Update dependencies
 source venv/bin/activate
 pip install -r requirements.txt
+
+# Restart service
 sudo systemctl restart pi-music-player
 ```
 

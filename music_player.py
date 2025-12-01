@@ -7,7 +7,6 @@ from datetime import datetime, time as dt_time
 from typing import List, Optional, Dict, Tuple
 import pygame
 import threading
-import schedule
 
 from config import Config
 
@@ -55,7 +54,9 @@ class MusicPlayer:
     
     def _init_database(self):
         """Initialize the database for logging and history"""
-        os.makedirs(os.path.dirname(Config.DATABASE_PATH), exist_ok=True)
+        db_dir = os.path.dirname(Config.DATABASE_PATH)
+        if db_dir:  # Only create if there's a directory path
+            os.makedirs(db_dir, exist_ok=True)
         
         with sqlite3.connect(Config.DATABASE_PATH) as conn:
             conn.execute('''
