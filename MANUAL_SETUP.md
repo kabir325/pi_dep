@@ -226,14 +226,27 @@ pip install -r requirements.txt
 
 ### Audio Issues:
 ```bash
-# Check audio devices
+# Run the audio diagnostics and fix script
+cd ~/player
+./fix_audio.sh
+
+# Or manually check audio devices
 aplay -l
 
 # Test audio output
 aplay /usr/share/sounds/alsa/Front_Left.wav
 
 # Install audio dependencies if needed
-sudo apt install alsa-utils pulseaudio
+sudo apt install alsa-utils pulseaudio libasound2-dev libportaudio2
+
+# Add user to audio group
+sudo usermod -a -G audio $(whoami)
+# Then log out and log back in
+
+# Test with specific SDL driver
+SDL_AUDIODRIVER=pulse python app.py
+SDL_AUDIODRIVER=alsa python app.py
+SDL_AUDIODRIVER=dummy python app.py  # No sound, but app works
 ```
 
 ### Permission Issues:

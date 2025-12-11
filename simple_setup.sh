@@ -114,6 +114,22 @@ else
     echo "⚠️ Some dependencies might be missing, but continuing..."
 fi
 
+# Test audio system
+echo "🔊 Testing audio system..."
+if python3 -c "
+import pygame
+import os
+try:
+    pygame.mixer.pre_init(frequency=22050, size=-16, channels=2, buffer=512)
+    pygame.mixer.init()
+    print('✅ Audio system is working')
+    pygame.mixer.quit()
+except Exception as e:
+    print('⚠️ Audio system issue detected:', str(e))
+    print('   The music player will run in simulation mode')
+    print('   Run ./fix_audio.sh to diagnose and fix audio issues')
+" 2>/dev/null
+
 echo ""
 echo "🎉 Setup completed successfully!"
 echo "========================================="
@@ -148,6 +164,10 @@ echo "4. (Optional) Install as system service:"
 echo "   cd $PLAYER_DIR"
 echo "   ./setup_service.sh"
 echo ""
+echo "🔊 If you encounter audio issues:"
+echo "   cd $PLAYER_DIR"
+echo "   ./fix_audio.sh"
+echo ""
 echo "🔑 Important settings to customize in .env:"
 echo "  - PI_NAME: Give your Pi a unique name"
 echo "  - PI_LOCATION: Set the physical location"
@@ -157,3 +177,8 @@ echo "🌐 Default admin password: admin123"
 echo "   (Change ADMIN_PASSWORD in .env if needed)"
 echo ""
 echo "✅ Your music player is ready to use!"
+echo ""
+echo "📋 Note: The music player includes audio fallback modes:"
+echo "   - If audio hardware is unavailable, it runs in simulation mode"
+echo "   - All remote control features work normally"
+echo "   - API endpoints function correctly for integration"
