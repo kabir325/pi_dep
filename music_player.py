@@ -16,7 +16,9 @@ class MusicPlayer:
     """Enhanced music player with scheduling and remote control capabilities"""
     
     def __init__(self):
-        pygame.mixer.init()
+        # Initialize audio with error handling
+        self.audio_available = self._init_audio()
+        
         self.current_song = None
         self.is_playing = False
         self.is_paused = False
@@ -26,8 +28,9 @@ class MusicPlayer:
         self.manual_mode = False
         self.volume = 0.7
         
-        # Set initial volume
-        pygame.mixer.music.set_volume(self.volume)
+        # Set initial volume if audio is available
+        if self.audio_available:
+            pygame.mixer.music.set_volume(self.volume)
         
         # Music collections
         self.music_collections = {}
@@ -39,7 +42,47 @@ class MusicPlayer:
         # Start scheduler
         self._start_scheduler()
         
-        logger.info("Music Player initialized")
+        logger.info(f"Music Player initialized (Audio: {'Available' if self.audio_available else 'Unavailable'})")
+    
+    def _init_audio(self):
+        """Initialize audio with fallback options and error handling"""
+        audio_drivers = ['alsa', 'pulse', 'oss', 'dummy']
+        
+        for driver in audio_drivers:
+            try:
+                os.environ['SDL_AUDIODRIVER'] = driver
+                pygame.mixer.pre_init(frequency=22050, size=-16, channels=2, buffer=512)
+                pygame.mixer.init()
+                
+                # Test if audio actually works
+                pygame.mixer.music.set_volume(0.1)
+                
+                logger.info(f"Audio initialized successfully with {driver} driver")
+                return True
+                
+            except pygame.error as e:
+                logger.warning(f"Failed to initialize audio with {driver} driver: {e}")
+                continue
+            except Exception as e:
+                logger.warning(f"Unexpected error with {driver} driver: {e}")
+                continue
+        
+        # If all drivers fail, try without specifying driver
+        try:
+            if 'SDL_AUDIODRIVER' in os.environ:
+                del os.environ['SDL_AUDIODRIVER']
+            
+            pygame.mixer.pre_init(frequency=22050, size=-16, channels=2, buffer=512)
+            pygame.mixer.init()
+            pygame.mixer.music.set_volume(0.1)
+            
+            logger.info("Audio initialized successfully with default driver")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to initialize audio with any driver: {e}")
+            logger.warning("Running in audio-disabled mode - API will work but no sound will play")
+            return False
     
     def _load_music_collections(self):
         """Load music files from all category folders"""
@@ -110,8 +153,11 @@ class MusicPlayer:
                             logger.info("Outside scheduled hours")
                     
                     # Play music if we're in a scheduled slot
-                    if current_category and not self.is_playing and not pygame.mixer.music.get_busy():
-                        self._play_random_from_category(current_category, scheduled=True)
+                    if current_category and not self.is_playing:
+                        # Check if audio is busy (only if audio is available)
+                        audio_busy = self.audio_available and pygame.mixer.music.get_busy()
+                        if not audio_busy:
+                            self._play_random_from_category(current_category, scheduled=True)
                 
                 time.sleep(1)
                 
@@ -149,6 +195,16 @@ class MusicPlayer:
     
     def play_song(self, song_path: str, category: str = None, scheduled: bool = False) -> bool:
         """Play a specific song"""
+        if not self.audio_available:
+            logger.warning("Audio not available - simulating playback")
+            self.current_song = song_path
+            self.is_playing = True
+            self.is_paused = False
+            song_name = os.path.basename(song_path)
+            logger.info(f"Simulating playback: {song_name}")
+            self._log_played_song(song_name, category or 'manual', scheduled)
+            return True
+            
         try:
             pygame.mixer.music.load(song_path)
             pygame.mixer.music.play()
@@ -170,7 +226,8 @@ class MusicPlayer:
     
     def stop_music(self):
         """Stop current music"""
-        pygame.mixer.music.stop()
+        if self.audio_available:
+            pygame.mixer.music.stop()
         self.is_playing = False
         self.is_paused = False
         self.current_song = None
@@ -179,14 +236,16 @@ class MusicPlayer:
     def pause_music(self):
         """Pause current music"""
         if self.is_playing and not self.is_paused:
-            pygame.mixer.music.pause()
+            if self.audio_available:
+                pygame.mixer.music.pause()
             self.is_paused = True
             logger.info("Music paused")
     
     def resume_music(self):
         """Resume paused music"""
         if self.is_playing and self.is_paused:
-            pygame.mixer.music.unpause()
+            if self.audio_available:
+                pygame.mixer.music.unpause()
             self.is_paused = False
             logger.info("Music resumed")
     
@@ -203,7 +262,8 @@ class MusicPlayer:
     def set_volume(self, volume: float):
         """Set volume (0.0 to 1.0)"""
         self.volume = max(0.0, min(1.0, volume))
-        pygame.mixer.music.set_volume(self.volume)
+        if self.audio_available:
+            pygame.mixer.music.set_volume(self.volume)
         logger.info(f"Volume set to {self.volume}")
     
     def set_manual_mode(self, manual: bool):
@@ -224,6 +284,7 @@ class MusicPlayer:
             'current_category': self.current_category,
             'manual_mode': self.manual_mode,
             'volume': self.volume,
+            'audio_available': self.audio_available,
             'pi_name': Config.PI_NAME,
             'pi_location': Config.PI_LOCATION,
             'music_collections': {
