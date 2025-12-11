@@ -9,11 +9,11 @@ class Config:
     # Get user home directory (OS-independent)
     HOME_DIR = Path.home()
     
-    # Project directories
+    # Project directories - using your preferred structure
     PLAYER_DIR = os.getenv('PLAYER_DIR', str(HOME_DIR / 'player'))
-    MUSIC_BASE_DIR = os.getenv('MUSIC_BASE_DIR', str(HOME_DIR / 'Music'))
+    MUSIC_BASE_DIR = os.getenv('MUSIC_BASE_DIR', str(HOME_DIR / 'songs'))
     
-    # Music Storage Paths (relative to Music directory)
+    # Music Storage Paths (relative to songs directory)
     MUSIC_FOLDER = MUSIC_BASE_DIR
     BIRDS_FOLDER = os.getenv('BIRDS_FOLDER', str(Path(MUSIC_BASE_DIR) / 'birds_chirping'))
     GAYATRI_FOLDER = os.getenv('GAYATRI_FOLDER', str(Path(MUSIC_BASE_DIR) / 'gayatri_mantra'))

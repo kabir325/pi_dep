@@ -17,7 +17,7 @@ This music player system has been designed to work on any Raspberry Pi (or Linux
   ├── data/        # Database
   └── logs/        # Log files
 
-~/Music/           # Music files (separate from code)
+~/songs/           # Music files (separate from code)
   ├── birds_chirping/
   ├── gayatri_mantra/
   ├── main_songs/

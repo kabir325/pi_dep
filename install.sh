@@ -44,7 +44,7 @@ fi
 
 # Create project directory structure
 PLAYER_DIR="$HOME_DIR/player"
-MUSIC_DIR="$HOME_DIR/Music"
+MUSIC_DIR="$HOME_DIR/songs"  # Changed to 'songs' as requested
 
 echo "Creating directory structure..."
 echo "  Player directory: $PLAYER_DIR"

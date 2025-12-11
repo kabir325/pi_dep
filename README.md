@@ -48,7 +48,7 @@ The installation creates a standardized directory structure:
   ├── data/        # Database files
   └── logs/        # Log files
 
-~/Music/           # Music files (separate from code)
+~/songs/           # Music files (separate from code)
   ├── birds_chirping/
   ├── gayatri_mantra/
   ├── main_songs/
@@ -90,12 +90,12 @@ The installation creates a standardized directory structure:
 
 4. **Add music files**:
    ```bash
-   # Copy your music files to appropriate folders in ~/Music/
-   cp /path/to/birds/* ~/Music/birds_chirping/
-   cp /path/to/gayatri/* ~/Music/gayatri_mantra/
-   cp /path/to/main/* ~/Music/main_songs/
-   cp /path/to/goan/* ~/Music/goan_songs/
-   cp /path/to/english/* ~/Music/english_songs/
+   # Copy your music files to appropriate folders in ~/songs/
+   cp /path/to/birds/* ~/songs/birds_chirping/
+   cp /path/to/gayatri/* ~/songs/gayatri_mantra/
+   cp /path/to/main/* ~/songs/main_songs/
+   cp /path/to/goan/* ~/songs/goan_songs/
+   cp /path/to/english/* ~/songs/english_songs/
    ```
 
 5. **Setup as service** (optional, for auto-start):
@@ -141,7 +141,7 @@ The installation creates a standardized directory structure:
 
 6. **Create music directories**:
    ```bash
-   mkdir -p ~/Music/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
+   mkdir -p ~/songs/{birds_chirping,gayatri_mantra,main_songs,goan_songs,english_songs}
    mkdir -p ~/player/{data,logs}
    ```
 
@@ -154,14 +154,14 @@ The system uses smart defaults based on your home directory. Most paths are auto
 ```bash
 # Directory Configuration (Optional - auto-detected)
 # PLAYER_DIR=~/player          # Application code location
-# MUSIC_BASE_DIR=~/Music       # Music files location
+# MUSIC_BASE_DIR=~/songs       # Music files location
 
-# Music folders (Optional - uses Music subdirectories by default)
-# BIRDS_FOLDER=~/Music/birds_chirping
-# GAYATRI_FOLDER=~/Music/gayatri_mantra
-# MAIN_FOLDER=~/Music/main_songs
-# GOAN_FOLDER=~/Music/goan_songs
-# ENGLISH_FOLDER=~/Music/english_songs
+# Music folders (Optional - uses songs subdirectories by default)
+# BIRDS_FOLDER=~/songs/birds_chirping
+# GAYATRI_FOLDER=~/songs/gayatri_mantra
+# MAIN_FOLDER=~/songs/main_songs
+# GOAN_FOLDER=~/songs/goan_songs
+# ENGLISH_FOLDER=~/songs/english_songs
 
 # Database and Logging (Optional - uses player directory by default)
 # DATABASE_PATH=~/player/data/music_player.db
